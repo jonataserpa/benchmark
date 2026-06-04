@@ -10,8 +10,11 @@
 
 COMPOSE := docker compose
 K6_COMPOSE := docker compose -f infra/k6/docker-compose.k6.yml
+-include .env
 API_KEY ?= dev-api-key-change-in-production
 CPU_LIMIT ?= 0.5
+VUS ?= 20
+DURATION ?= 2m
 
 help:
 	@echo "Benchmark Monorepo — comandos disponíveis:"
@@ -29,7 +32,8 @@ help:
 	@echo "  make db-status-node   Lista tabelas e usuários no benchmark_node"
 	@echo "  make seed-node        Seed admin + JWT (node)"
 	@echo "  make test-node        Testes unitários (node)"
-	@echo "  make k6-node          Load test k6 (node, porta 3001)"
+	@echo "  make k6-node          Load test k6 — cria usuários (node, porta 3001)"
+	@echo "  make k6-crud-node     CRUD curto (3 VUs, 60s)"
 	@echo ""
 	@echo "  make nginx-node       Nginx LB + 2 réplicas node (porta 8080)"
 	@echo "  make nginx-bun        Nginx LB + 2 réplicas bun"
@@ -121,10 +125,20 @@ test-java:
 test-all: test-node test-bun test-go test-rust test-java
 
 # --- k6 Load Tests ---
+# Recrie o serviço após mudar RATE_LIMIT_MAX: make up-node
 k6-node:
 	$(K6_COMPOSE) run --rm k6 run /scripts/load-test.js \
 		-e BASE_URL=http://localhost:3001 \
-		-e API_KEY=$(API_KEY)
+		-e API_KEY=$(API_KEY) \
+		-e VUS=$(VUS) \
+		-e DURATION=$(DURATION)
+
+k6-crud-node:
+	$(K6_COMPOSE) run --rm k6 run /scripts/crud-users.js \
+		-e BASE_URL=http://localhost:3001 \
+		-e API_KEY=$(API_KEY) \
+		-e VUS=$(VUS) \
+		-e DURATION=$(DURATION)
 
 k6-bun:
 	$(K6_COMPOSE) run --rm k6 run /scripts/load-test.js \

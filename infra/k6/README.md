@@ -8,8 +8,8 @@ Scripts de teste de carga para o benchmark multi-linguagem.
 |--------|-----------|
 | `health.js` | Baseline latência do health check |
 | `auth.js` | Login com X-API-Key |
-| `crud-users.js` | Fluxo CRUD autenticado (requer ADMIN_JWT) |
-| `load-test.js` | Cenário completo configurável |
+| `crud-users.js` | Fluxo CRUD autenticado (criar + ler user) |
+| `load-test.js` | Carga configurável — cria usuários a cada iteração |
 
 ## Execução
 
@@ -28,6 +28,15 @@ docker compose -f infra/k6/docker-compose.k6.yml run --rm k6 run /scripts/load-t
   -e API_KEY=dev-api-key-change-in-production \
   -e VUS=50 \
   -e DURATION=5m
+```
+
+## Rate limit
+
+Com `RATE_LIMIT_MAX=100`, k6 com 20 VUs gera ~99% de erro **429**. Padrão atual: **5000/min**. Recrie o serviço após alterar:
+
+```bash
+make up-node
+make k6-node
 ```
 
 ## Variáveis de ambiente
