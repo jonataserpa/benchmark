@@ -1,0 +1,175 @@
+# Nginx load balancer for benchmark — one target at a time
+# Usage: BENCHMARK_TARGET=node docker compose -f docker-compose.nginx.yml --profile node up -d
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: benchmark-nginx
+    ports:
+      - "8080:8080"
+    environment:
+      BENCHMARK_TARGET: ${BENCHMARK_TARGET:-node}
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/conf.d/upstream-node.conf:/etc/nginx/templates/upstream-node.conf:ro
+      - ./infra/nginx/conf.d/upstream-bun.conf:/etc/nginx/templates/upstream-bun.conf:ro
+      - ./infra/nginx/conf.d/upstream-go.conf:/etc/nginx/templates/upstream-go.conf:ro
+      - ./infra/nginx/conf.d/upstream-rust.conf:/etc/nginx/templates/upstream-rust.conf:ro
+      - ./infra/nginx/conf.d/upstream-java.conf:/etc/nginx/templates/upstream-java.conf:ro
+      - ./infra/nginx/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  # --- Node profile (2 replicas with CPU limit) ---
+  node-fastify:
+    profiles: [node]
+    extends:
+      file: docker-compose.yml
+      service: node-fastify
+    container_name: benchmark-node-primary
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  node-fastify-replica:
+    profiles: [node]
+    extends:
+      file: docker-compose.yml
+      service: node-fastify
+    container_name: benchmark-node-replica
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  # --- Bun profile ---
+  bun-native:
+    profiles: [bun]
+    extends:
+      file: docker-compose.yml
+      service: bun-native
+    container_name: benchmark-bun-primary
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  bun-native-replica:
+    profiles: [bun]
+    extends:
+      file: docker-compose.yml
+      service: bun-native
+    container_name: benchmark-bun-replica
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  # --- Go profile ---
+  go-chi:
+    profiles: [go]
+    extends:
+      file: docker-compose.yml
+      service: go-chi
+    container_name: benchmark-go-primary
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  go-chi-replica:
+    profiles: [go]
+    extends:
+      file: docker-compose.yml
+      service: go-chi
+    container_name: benchmark-go-replica
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  # --- Rust profile ---
+  rust-axum:
+    profiles: [rust]
+    extends:
+      file: docker-compose.yml
+      service: rust-axum
+    container_name: benchmark-rust-primary
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  rust-axum-replica:
+    profiles: [rust]
+    extends:
+      file: docker-compose.yml
+      service: rust-axum
+    container_name: benchmark-rust-replica
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  # --- Java profile ---
+  java-spring:
+    profiles: [java]
+    extends:
+      file: docker-compose.yml
+      service: java-spring
+    container_name: benchmark-java-primary
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  java-spring-replica:
+    profiles: [java]
+    extends:
+      file: docker-compose.yml
+      service: java-spring
+    container_name: benchmark-java-replica
+    deploy:
+      resources:
+        limits:
+          cpus: "${CPU_LIMIT:-0.5}"
+    networks:
+      - benchmark-net
+
+  postgres:
+    extends:
+      file: docker-compose.yml
+      service: postgres
+    networks:
+      - benchmark-net
+
+networks:
+  benchmark-net:
+    driver: bridge
+
+volumes:
+  postgres-data:

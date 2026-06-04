@@ -1,0 +1,22 @@
+---
+description: Checklist OWASP Top 10 obrigatório antes de concluir cada serviço
+globs: "services/**/*"
+alwaysApply: false
+---
+
+# OWASP Security Checklist
+
+Antes de marcar um serviço como completo, verificar:
+
+- [ ] **A01** RBAC em todas as rotas protegidas; ownership em GET/PUT /users/{id}
+- [ ] **A02** bcrypt cost 12; JWT RS256; secrets via env
+- [ ] **A03** ORM/parametrized queries; validação de entrada estrita
+- [ ] **A04** rate limit; audit log em mutações
+- [ ] **A05** security headers (HSTS, X-Frame-Options, CSP); Docker non-root
+- [ ] **A06** dependências auditadas (npm audit, cargo audit, etc.)
+- [ ] **A07** JWT expiry 15m; refresh 7d; lockout após 5 falhas
+- [ ] **A08** JWT assinado; migrations versionadas
+- [ ] **A09** logs estruturados em erros e requests
+- [ ] **A10** N/A — sem fetch de URLs externas
+
+Única rota pública: `GET /api/v1/health`. Login requer `X-API-Key`.

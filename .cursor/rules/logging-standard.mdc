@@ -1,0 +1,26 @@
+---
+description: Formato de log JSON padronizado para todos os serviços
+globs: "**/*"
+alwaysApply: false
+---
+
+# Logging Standard
+
+Todos os serviços emitem logs JSON com campos obrigatórios:
+
+```json
+{
+  "timestamp": "ISO8601",
+  "level": "info|warn|error|debug",
+  "service": "node-fastify|bun-native|go-chi|rust-axum|java-spring",
+  "traceId": "uuid-v4",
+  "message": "descrição"
+}
+```
+
+Para requests HTTP, incluir também: `method`, `path`, `statusCode`, `durationMs`, `userId` (se autenticado).
+
+- Usar traceId por request (header `X-Trace-Id` ou gerar)
+- Logar início e fim de toda request
+- Logar mutações (create/update/delete) com audit context
+- Nunca logar senhas, tokens ou CPF completo (mascarar: `***.***.***-**`)

@@ -1,0 +1,15 @@
+services:
+  k6:
+    image: grafana/k6:latest
+    volumes:
+      - ./scripts:/scripts:ro
+    network_mode: host
+    environment:
+      BASE_URL: ${BASE_URL:-http://localhost:3001}
+      API_KEY: ${API_KEY:-dev-api-key-change-in-production}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@benchmark.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+      ADMIN_JWT: ${ADMIN_JWT:-}
+      VUS: ${VUS:-20}
+      DURATION: ${DURATION:-2m}
+    entrypoint: ["k6"]

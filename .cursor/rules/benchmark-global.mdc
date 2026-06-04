@@ -1,0 +1,33 @@
+---
+description: Padrões globais do monorepo benchmark — Clean Architecture, DDD, TDD, SOLID
+alwaysApply: true
+---
+
+# Benchmark Global Standards
+
+## Arquitetura (Clean + DDD)
+
+- **domain/** — entities, value objects, repository ports, domain errors. Zero dependências externas.
+- **application/** — use cases, DTOs, service interfaces. Depende só de domain.
+- **infrastructure/** — ORM, JWT, bcrypt, logger, migrations. Implementa ports.
+- **presentation/** — HTTP handlers, middleware, routes. Orquestra use cases.
+
+## SOLID
+
+- Single Responsibility: um use case por operação (CreateUser, Login, etc.)
+- Dependency Inversion: use cases dependem de interfaces (ports), não de Prisma/GORM/etc.
+
+## TDD
+
+1. Testes de domain (CPF, User entity)
+2. Testes de application (use cases com mocks)
+3. Testes de integration (HTTP + DB)
+
+## Paridade
+
+- Implementar exatamente `docs/openapi.yaml`
+- Mesmas validações, status codes e formato de erro em todos os serviços
+
+## Changelog
+
+Ao concluir uma fase, atualizar `CHANGELOG.md` do serviço e raiz.

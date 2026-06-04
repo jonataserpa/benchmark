@@ -1,0 +1,178 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: benchmark-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-benchmark}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      POSTGRES_DB: benchmark
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-benchmark}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  node-fastify:
+    profiles: [node, all]
+    build:
+      context: ./services/node-fastify
+      dockerfile: Dockerfile
+    container_name: benchmark-node
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      SERVICE_NAME: node-fastify
+      DATABASE_URL: postgresql://${POSTGRES_USER:-benchmark}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/benchmark_node?schema=public
+      API_KEY: ${API_KEY:-dev-api-key-change-in-production}
+      JWT_ACCESS_EXPIRES_IN: 900
+      JWT_REFRESH_EXPIRES_IN: 604800
+      BCRYPT_ROUNDS: 12
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      RATE_LIMIT_MAX: 100
+      RATE_LIMIT_WINDOW_MS: 60000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@benchmark.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  bun-native:
+    profiles: [bun, all]
+    build:
+      context: ./services/bun-native
+      dockerfile: Dockerfile
+    container_name: benchmark-bun
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      SERVICE_NAME: bun-native
+      DATABASE_URL: postgresql://${POSTGRES_USER:-benchmark}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/benchmark_bun
+      API_KEY: ${API_KEY:-dev-api-key-change-in-production}
+      JWT_ACCESS_EXPIRES_IN: 900
+      JWT_REFRESH_EXPIRES_IN: 604800
+      BCRYPT_ROUNDS: 12
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      RATE_LIMIT_MAX: 100
+      RATE_LIMIT_WINDOW_MS: 60000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@benchmark.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3002/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  go-chi:
+    profiles: [go, all]
+    build:
+      context: ./services/go-chi
+      dockerfile: Dockerfile
+    container_name: benchmark-go
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+      SERVICE_NAME: go-chi
+      DATABASE_URL: postgresql://${POSTGRES_USER:-benchmark}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/benchmark_go?sslmode=disable
+      API_KEY: ${API_KEY:-dev-api-key-change-in-production}
+      JWT_ACCESS_EXPIRES_IN: 900
+      JWT_REFRESH_EXPIRES_IN: 604800
+      BCRYPT_ROUNDS: 12
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      RATE_LIMIT_MAX: 100
+      RATE_LIMIT_WINDOW_MS: 60000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@benchmark.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3003/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  rust-axum:
+    profiles: [rust, all]
+    build:
+      context: ./services/rust-axum
+      dockerfile: Dockerfile
+    container_name: benchmark-rust
+    ports:
+      - "3004:3004"
+    environment:
+      PORT: 3004
+      SERVICE_NAME: rust-axum
+      DATABASE_URL: postgresql://${POSTGRES_USER:-benchmark}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/benchmark_rust
+      API_KEY: ${API_KEY:-dev-api-key-change-in-production}
+      JWT_ACCESS_EXPIRES_IN: 900
+      JWT_REFRESH_EXPIRES_IN: 604800
+      BCRYPT_ROUNDS: 12
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      RATE_LIMIT_MAX: 100
+      RATE_LIMIT_WINDOW_MS: 60000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@benchmark.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3004/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  java-spring:
+    profiles: [java, all]
+    build:
+      context: ./services/java-spring
+      dockerfile: Dockerfile
+    container_name: benchmark-java
+    ports:
+      - "3005:3005"
+    environment:
+      PORT: 3005
+      SERVICE_NAME: java-spring
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/benchmark_java
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-benchmark}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      API_KEY: ${API_KEY:-dev-api-key-change-in-production}
+      JWT_ACCESS_EXPIRES_IN: 900
+      JWT_REFRESH_EXPIRES_IN: 604800
+      BCRYPT_ROUNDS: 12
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      RATE_LIMIT_MAX: 100
+      RATE_LIMIT_WINDOW_MS: 60000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@benchmark.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3005/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+volumes:
+  postgres-data:

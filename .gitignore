@@ -1,0 +1,56 @@
+# Environment
+.env
+.env.local
+*.env
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build outputs
+dist/
+build/
+target/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test / coverage
+coverage/
+.nyc_output/
+*.lcov
+
+# Rust
+**/target/
+
+# Go
+bin/
+
+# Java
+.gradle/
+*.iml
+
+# Prisma
+services/node-fastify/prisma/*.db
+
+# Keys (never commit)
+*.pem
+*.key
+keys/
+
+# Docker volumes
+postgres-data/
