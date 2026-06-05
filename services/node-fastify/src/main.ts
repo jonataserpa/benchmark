@@ -57,6 +57,9 @@ export async function buildApp() {
   await app.register(rateLimit, {
     max: config.rateLimitMax,
     timeWindow: config.rateLimitWindowMs,
+    skip: (request) =>
+      request.method === 'POST' &&
+      request.url.split('?')[0] === '/api/v1/users',
   });
 
   await app.register(jwt, {

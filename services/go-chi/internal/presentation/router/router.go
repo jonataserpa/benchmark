@@ -42,12 +42,22 @@ func New(cfg Config) *chi.Mux {
 	}))
 
 	window := time.Duration(cfg.RateLimitWindowMs) * time.Millisecond
-	r.Use(httprate.Limit(cfg.RateLimitMax, window, httprate.WithLimitHandler(func(w http.ResponseWriter, _ *http.Request) {
+	rateLimitMw := httprate.Limit(cfg.RateLimitMax, window, httprate.WithLimitHandler(func(w http.ResponseWriter, _ *http.Request) {
 		middleware.WriteJSON(w, http.StatusTooManyRequests, dto.ErrorResponse{
 			Error:   "TOO_MANY_REQUESTS",
 			Message: "Rate limit excedido",
 		})
-	})))
+	}))
+	r.Use(func(next http.Handler) http.Handler {
+		limited := rateLimitMw(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost && r.URL.Path == "/api/v1/users" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			limited.ServeHTTP(w, r)
+		})
+	})
 
 	h := cfg.Handlers
 	if h.Validator == nil {

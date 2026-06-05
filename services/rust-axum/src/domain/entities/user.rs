@@ -10,6 +10,17 @@ pub enum Gender {
     NotInformed,
 }
 
+impl Gender {
+    pub const fn db_value(self) -> &'static str {
+        match self {
+            Self::Male => "MALE",
+            Self::Female => "FEMALE",
+            Self::Other => "OTHER",
+            Self::NotInformed => "NOT_INFORMED",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(type_name = "MaritalStatus", rename_all = "SCREAMING_SNAKE_CASE")]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -21,6 +32,18 @@ pub enum MaritalStatus {
     Other,
 }
 
+impl MaritalStatus {
+    pub const fn db_value(self) -> &'static str {
+        match self {
+            Self::Single => "SINGLE",
+            Self::Married => "MARRIED",
+            Self::Divorced => "DIVORCED",
+            Self::Widowed => "WIDOWED",
+            Self::Other => "OTHER",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[sqlx(type_name = "Role", rename_all = "SCREAMING_SNAKE_CASE")]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -28,6 +51,16 @@ pub enum Role {
     Admin,
     Operator,
     User,
+}
+
+impl Role {
+    pub const fn db_value(self) -> &'static str {
+        match self {
+            Self::Admin => "ADMIN",
+            Self::Operator => "OPERATOR",
+            Self::User => "USER",
+        }
+    }
 }
 
 #[derive(Debug, Clone)]

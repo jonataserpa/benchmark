@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
@@ -24,9 +24,9 @@ struct UserRow {
     password_hash: String,
     role: Role,
     failed_logins: i32,
-    locked_until: Option<DateTime<Utc>>,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    locked_until: Option<NaiveDateTime>,
+    created_at: NaiveDateTime,
+    updated_at: NaiveDateTime,
 }
 
 impl From<UserRow> for User {
@@ -43,9 +43,9 @@ impl From<UserRow> for User {
             password_hash: row.password_hash,
             role: row.role,
             failed_logins: row.failed_logins,
-            locked_until: row.locked_until,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
+            locked_until: row.locked_until.map(|dt| dt.and_utc()),
+            created_at: row.created_at.and_utc(),
+            updated_at: row.updated_at.and_utc(),
         }
     }
 }
@@ -72,7 +72,7 @@ impl UserRepository for SqlxUserRepository {
                 email, phone, password_hash, role, failed_logins,
                 locked_until, created_at, updated_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 0, NULL, $11, $11)
+            VALUES ($1, $2, $3, $4, $5::"Gender", $6::"MaritalStatus", $7, $8, $9, $10::"Role", 0, NULL, $11, $11)
             RETURNING
                 id, name, cpf, "birthDate", gender, "maritalStatus",
                 email, phone, password_hash, role, failed_logins,
@@ -83,13 +83,13 @@ impl UserRepository for SqlxUserRepository {
         .bind(&data.name)
         .bind(&data.cpf)
         .bind(data.birth_date)
-        .bind(data.gender)
-        .bind(data.marital_status)
+        .bind(data.gender.db_value())
+        .bind(data.marital_status.db_value())
         .bind(data.email.to_lowercase())
         .bind(&data.phone)
         .bind(&data.password_hash)
-        .bind(data.role)
-        .bind(now)
+        .bind(data.role.db_value())
+        .bind(now.naive_utc())
         .fetch_one(&self.pool)
         .await?;
 
@@ -189,8 +189,8 @@ impl UserRepository for SqlxUserRepository {
             UPDATE users SET
                 name = COALESCE($2, name),
                 "birthDate" = COALESCE($3, "birthDate"),
-                gender = COALESCE($4, gender),
-                "maritalStatus" = COALESCE($5, "maritalStatus"),
+                gender = COALESCE($4::"Gender", gender),
+                "maritalStatus" = COALESCE($5::"MaritalStatus", "maritalStatus"),
                 email = COALESCE($6, email),
                 phone = CASE WHEN $7 THEN $8 ELSE phone END,
                 updated_at = NOW()
@@ -204,8 +204,8 @@ impl UserRepository for SqlxUserRepository {
         .bind(id)
         .bind(data.name)
         .bind(data.birth_date)
-        .bind(data.gender)
-        .bind(data.marital_status)
+        .bind(data.gender.map(|g| g.db_value()))
+        .bind(data.marital_status.map(|s| s.db_value()))
         .bind(data.email.map(|e| e.to_lowercase()))
         .bind(data.phone.is_some())
         .bind(data.phone.flatten())
@@ -254,7 +254,7 @@ impl UserRepository for SqlxUserRepository {
     async fn lock_account(&self, id: Uuid, until: DateTime<Utc>) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE users SET locked_until = $2, updated_at = NOW() WHERE id = $1")
             .bind(id)
-            .bind(until)
+            .bind(until.naive_utc())
             .execute(&self.pool)
             .await?;
         Ok(())
@@ -285,14 +285,14 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
         .bind(Uuid::new_v4())
         .bind(token)
         .bind(user_id)
-        .bind(expires_at)
+        .bind(expires_at.naive_utc())
         .execute(&self.pool)
         .await?;
         Ok(())
     }
 
     async fn find_by_token(&self, token: &str) -> Result<Option<RefreshTokenRecord>, sqlx::Error> {
-        let record = sqlx::query_as::<_, (Uuid, DateTime<Utc>)>(
+        let record = sqlx::query_as::<_, (Uuid, NaiveDateTime)>(
             "SELECT user_id, expires_at FROM refresh_tokens WHERE token = $1",
         )
         .bind(token)
@@ -301,7 +301,7 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
 
         Ok(record.map(|(user_id, expires_at)| RefreshTokenRecord {
             user_id,
-            expires_at,
+            expires_at: expires_at.and_utc(),
         }))
     }
 

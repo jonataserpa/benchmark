@@ -1,6 +1,6 @@
 # Benchmark Monorepo — Makefile
 
-.PHONY: help up down up-all test-all seed-all bootstrap-node
+.PHONY: help up down up-all test-all seed-all bootstrap-node bootstrap-go
 .PHONY: up-node up-bun up-go up-rust up-java
 .PHONY: migrate-node db-status-node
 .PHONY: seed-node seed-bun seed-go seed-rust seed-java
@@ -21,6 +21,7 @@ help:
 	@echo ""
 	@echo "  make up-node          Sobe postgres + node-fastify (migrations automáticas)"
 	@echo "  make bootstrap-node   up-node + aguarda healthy + seed admin (tudo de uma vez)"
+	@echo "  make bootstrap-go     up-go + aguarda healthy + seed admin (tudo de uma vez)"
 	@echo "  make up-bun           Sobe postgres + bun-native"
 	@echo "  make up-go            Sobe postgres + go-chi"
 	@echo "  make up-rust          Sobe postgres + rust-axum"
@@ -70,6 +71,11 @@ bootstrap-node: up-node
 	@until docker ps --filter name=benchmark-node --filter health=healthy -q | grep -q .; do sleep 2; done
 	@$(MAKE) seed-node
 
+bootstrap-go: up-go
+	@echo "Aguardando benchmark-go ficar healthy..."
+	@until docker ps --filter name=benchmark-go --filter health=healthy -q | grep -q .; do sleep 2; done
+	@$(MAKE) seed-go
+
 migrate-node:
 	@echo "Migrations Prisma no container..."
 	docker exec benchmark-node npx prisma migrate deploy
@@ -91,16 +97,31 @@ seed-node:
 	fi
 
 seed-bun:
-	docker exec benchmark-bun bun run db:seed 2>/dev/null || \
-	cd services/bun-native && bun run db:seed
+	@if docker ps --format '{{.Names}}' | grep -q '^benchmark-bun$$'; then \
+		echo "Seed no container benchmark-bun..."; \
+		docker exec benchmark-bun bun run db:seed; \
+	else \
+		echo "Container ausente — seed local (host)..."; \
+		cd services/bun-native && bun run db:seed; \
+	fi
 
 seed-go:
-	docker exec benchmark-go /app/seed 2>/dev/null || \
-	cd services/go-chi && go run ./cmd/seed
+	@if docker ps --format '{{.Names}}' | grep -q '^benchmark-go$$'; then \
+		echo "Seed no container benchmark-go..."; \
+		docker exec benchmark-go /app/seed; \
+	else \
+		echo "Container ausente — seed local (host)..."; \
+		cd services/go-chi && go run ./cmd/seed; \
+	fi
 
 seed-rust:
-	docker exec benchmark-rust /app/seed 2>/dev/null || \
-	cd services/rust-axum && cargo run --bin seed
+	@if docker ps --format '{{.Names}}' | grep -q '^benchmark-rust$$'; then \
+		echo "Seed no container benchmark-rust..."; \
+		docker exec benchmark-rust /app/seed; \
+	else \
+		echo "Container ausente — seed local (host)..."; \
+		cd services/rust-axum && cargo run --bin seed; \
+	fi
 
 seed-java:
 	docker exec benchmark-java java -jar /app/app.jar --seed 2>/dev/null || \

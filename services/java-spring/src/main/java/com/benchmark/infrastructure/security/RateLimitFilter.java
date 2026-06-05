@@ -33,6 +33,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        if ("POST".equalsIgnoreCase(request.getMethod())
+                && "/api/v1/users".equals(request.getRequestURI())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         String key = resolveKey(request);
         long now = System.currentTimeMillis();
         Deque<Long> timestamps = buckets.computeIfAbsent(key, k -> new ConcurrentLinkedDeque<>());

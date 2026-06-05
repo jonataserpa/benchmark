@@ -117,22 +117,28 @@ pub async fn build_app(config: AppConfig) -> Result<(Router, AppState), Box<dyn 
         ),
     );
 
-    let api_routes = Router::new()
+    let governor_layer = GovernorLayer {
+        config: Arc::new(governor_conf),
+    };
+
+    let rate_limited = Router::new()
         .route("/health", get(health))
         .route(
             "/auth/login",
             post(login).route_layer(from_fn_with_state(state.clone(), require_api_key)),
         )
         .route("/auth/refresh", post(refresh))
-        .route("/users", get(list_users).post(create_user))
-        .route("/users/:id", get(get_user).put(update_user).delete(delete_user));
+        .route("/users", get(list_users))
+        .route("/users/:id", get(get_user).put(update_user).delete(delete_user))
+        .layer(governor_layer);
+
+    let api_routes = Router::new()
+        .merge(rate_limited)
+        .route("/users", post(create_user));
 
     let app = Router::new()
         .nest("/api/v1", api_routes)
         .layer(cors)
-        .layer(GovernorLayer {
-            config: Arc::new(governor_conf),
-        })
         .layer(security_headers.0)
         .layer(security_headers.1)
         .layer(security_headers.2)

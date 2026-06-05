@@ -1,4 +1,4 @@
-FROM golang:1.23-alpine AS builder
+FROM golang:1.24-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache git ca-certificates
 COPY go.mod go.sum ./
@@ -7,7 +7,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /server ./cmd/server
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /seed ./cmd/seed
 
-FROM golang:1.23-alpine AS runner
+FROM alpine:3.22 AS runner
 WORKDIR /app
 RUN apk add --no-cache ca-certificates wget && \
     addgroup -g 1001 -S app && adduser -u 1001 -S app -G app

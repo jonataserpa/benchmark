@@ -10,6 +10,10 @@ export function createRateLimitMiddleware(max: number, windowMs: number) {
   const store = new Map<string, RateLimitEntry>();
 
   return (ctx: HttpContext): Response | null => {
+    if (ctx.request.method === 'POST' && ctx.url.pathname === '/api/v1/users') {
+      return null;
+    }
+
     const key = ctx.request.headers.get('x-forwarded-for')
       ?? ctx.request.headers.get('x-real-ip')
       ?? 'local';

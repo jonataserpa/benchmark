@@ -1,3 +1,5 @@
+use std::net::SocketAddr;
+
 use rust_axum::infrastructure::config::AppConfig;
 use rust_axum::presentation::build_app;
 use tokio::net::TcpListener;
@@ -15,6 +17,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         serde_json::json!({ "port": config.port }),
     );
 
-    axum::serve(listener, app).await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await?;
     Ok(())
 }
