@@ -85,8 +85,14 @@ pub async fn build_app(config: AppConfig) -> Result<(Router, AppState), Box<dyn 
         token_service: token_service.clone(),
     };
 
+    let window_ms = config.rate_limit_window_ms.max(1) as u64;
+    let max_requests = config.rate_limit_max.max(1) as u64;
+    // tower_governor: period = intervalo entre tokens; burst = cota na janela.
+    // Ex.: 5000 req / 60s → 1 token a cada 12ms, burst 5000.
+    let refill_interval_ms = (window_ms / max_requests).max(1);
+
     let governor_conf = GovernorConfigBuilder::default()
-        .period(std::time::Duration::from_millis(config.rate_limit_window_ms))
+        .per_millisecond(refill_interval_ms)
         .burst_size(config.rate_limit_max as u32)
         .finish()
         .ok_or("Failed to build rate limiter config")?;

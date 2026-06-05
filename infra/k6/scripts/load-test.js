@@ -29,7 +29,8 @@ export default function (data) {
   const headers = authHeaders(data.token);
 
   const healthRes = http.get(`${BASE_URL}/api/v1/health`);
-  check(healthRes, { 'health 200': (r) => r.status === 200 });
+  const healthOk = check(healthRes, { 'health 200': (r) => r.status === 200 });
+  errorRate.add(!healthOk);
 
   const cpf = generateValidCpf(__VU, __ITER, data.runSalt);
   const email = `k6-${data.runSalt}-${__VU}-${__ITER}-${randomString(6)}@benchmark.test`;
@@ -60,7 +61,8 @@ export default function (data) {
   if (createRes.status === 201) {
     const userId = createRes.json('id');
     const getRes = http.get(`${BASE_URL}/api/v1/users/${userId}`, { headers });
-    check(getRes, { 'get 200': (r) => r.status === 200 });
+    const getOk = check(getRes, { 'get 200': (r) => r.status === 200 });
+    errorRate.add(!getOk);
   } else if (createRes.status !== 201) {
     console.warn(`create failed vu=${__VU} iter=${__ITER} status=${createRes.status} body=${createRes.body?.substring(0, 120)}`);
   }
@@ -73,6 +75,7 @@ export function handleSummary(data) {
   const p99 = data.metrics.http_req_duration?.values?.['p(99)'] ?? 0;
   const rps = data.metrics.http_reqs?.values?.rate ?? 0;
   const errRate = data.metrics.errors?.values?.rate ?? 0;
+  const httpFailed = data.metrics.http_req_failed?.values?.rate ?? 0;
   const creates = data.metrics.http_reqs?.values?.count ?? 0;
 
   return {
@@ -83,6 +86,7 @@ export function handleSummary(data) {
       `P99 latency: ${p99.toFixed(2)} ms`,
       `Requests/s:  ${rps.toFixed(2)}`,
       `Error rate:  ${(errRate * 100).toFixed(2)}%`,
+      `HTTP failed: ${(httpFailed * 100).toFixed(2)}%`,
       `Total reqs:  ${creates}`,
       '========================================',
       '',
